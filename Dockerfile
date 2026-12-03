@@ -16,8 +16,8 @@ WORKDIR /app
 COPY composer.json composer.lock ./
 RUN composer install --no-dev --optimize-autoloader --ignore-platform-reqs --no-interaction
 
-# Pinned to the security release that fixes TLS hostname verification
-# (CVE-2026-91769). Keep the patch version explicit for Dependabot.
+# Pinned to the security release that fixes HTTPS/FTPS stream handling
+# (CVE-2026-128064). Keep the patch version explicit for Dependabot.
 FROM php:8.4.28-apache
 WORKDIR /var/www/html
 

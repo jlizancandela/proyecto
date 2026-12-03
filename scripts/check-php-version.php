@@ -5,7 +5,7 @@
  * Refuse to publish a PHP build that predates the patch for its own branch.
  *
  * Patch floors are branch-specific. The November 2026 releases cover
- * CVE-2026-91769 (TLS hostname verification) and earlier fixes.
+ * CVE-2026-128064 (HTTPS/FTPS stream handling) and earlier fixes.
  *
  * Usage: php scripts/check-php-version.php [version]
  *
