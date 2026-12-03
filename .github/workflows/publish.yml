@@ -66,6 +66,7 @@ jobs:
       - name: Smoke-test Apache and MySQL on the pull request
         if: github.event_name == 'pull_request'
         run: |
+          trap 'docker logs reservas-smoke-app 2>/dev/null || true' ERR
           docker build --pull --tag reservas-smoke .
           docker run --rm --entrypoint php reservas-smoke /var/www/html/scripts/check-php-version.php
           docker network create reservas-smoke
@@ -83,6 +84,7 @@ jobs:
             -Nse 'SELECT COUNT(*) FROM SERVICIO'
           docker run -d --name reservas-smoke-app --network reservas-smoke \
             --env-file .env.example -e NODE_ENV=production -e APP_URL=http://127.0.0.1:8082 \
+            -e EMAIL_API_KEY=smoke-placeholder -e EMAIL_SENDER=smoke@example.invalid \
             -p 127.0.0.1:8082:80 reservas-smoke
           curl --retry 8 --retry-all-errors --retry-delay 2 -fsS http://127.0.0.1:8082/ -o /tmp/reservas-home.html
           curl -fsS http://127.0.0.1:8082/login -o /tmp/reservas-login.html
