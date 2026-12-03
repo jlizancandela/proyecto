@@ -63,6 +63,33 @@ jobs:
       - name: Run the test suite
         run: ./vendor/bin/pest
 
+      - name: Smoke-test Apache and MySQL on the pull request
+        if: github.event_name == 'pull_request'
+        run: |
+          trap 'docker logs reservas-smoke-app 2>/dev/null || true' ERR
+          docker build --pull --tag reservas-smoke .
+          docker run --rm --entrypoint php reservas-smoke /var/www/html/scripts/check-php-version.php
+          docker network create reservas-smoke
+          docker run -d --name reservas-smoke-db --network reservas-smoke --network-alias db \
+            -e MYSQL_ROOT_PASSWORD=smoke-root \
+            -v "$PWD/docker-init.sql:/docker-entrypoint-initdb.d/init.sql:ro" mysql:8.0
+          for i in $(seq 1 60); do
+            if docker exec reservas-smoke-db mysql -h127.0.0.1 -udb -pdb sistema_reservas \
+              -Nse 'SELECT COUNT(*) FROM SERVICIO' >/dev/null 2>&1; then
+              break
+            fi
+            sleep 2
+          done
+          docker exec reservas-smoke-db mysql -h127.0.0.1 -udb -pdb sistema_reservas \
+            -Nse 'SELECT COUNT(*) FROM SERVICIO'
+          docker run -d --name reservas-smoke-app --network reservas-smoke \
+            --env-file .env.example -e NODE_ENV=production -e APP_URL=http://127.0.0.1:8082 \
+            -e EMAIL_API_KEY=smoke-placeholder -e EMAIL_SENDER=smoke@example.invalid \
+            -p 127.0.0.1:8082:80 reservas-smoke
+          curl --retry 8 --retry-all-errors --retry-delay 2 -fsS http://127.0.0.1:8082/ -o /tmp/reservas-home.html
+          curl -fsS http://127.0.0.1:8082/login -o /tmp/reservas-login.html
+          curl -fsS http://127.0.0.1:8082/api/services | jq -e '.success and (.servicios | length > 0)'
+
   publish:
     # Building and pushing is the automated half of a release; nothing is
     # published from a pull request.
