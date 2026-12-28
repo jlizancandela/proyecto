@@ -18,7 +18,7 @@ RUN composer install --no-dev --optimize-autoloader --ignore-platform-reqs --no-
 
 # Pinned to the security release that fixes HTTPS/FTPS stream handling
 # (CVE-2026-128064). Keep the patch version explicit for Dependabot.
-FROM php:8.4.28-apache
+FROM php:8.4.29-apache
 WORKDIR /var/www/html
 
 RUN apt-get update && apt-get install -y \
